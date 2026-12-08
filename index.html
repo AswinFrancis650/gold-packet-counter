@@ -1,0 +1,224 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Gold Packet Counter</title>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+  <link href="css/style.css" rel="stylesheet">
+</head>
+
+<body>
+
+  <!-- NAVIGATION -->
+  <nav class="navbar navbar-expand-md navbar-dark app-nav fixed-top">
+    <div class="container">
+      <a class="navbar-brand" href="#home">
+        <i class="bi bi-box-seam-fill brand-icon"></i>
+        Gold Packet Counter
+      </a>
+
+      <button class="navbar-toggler" type="button"
+        data-bs-toggle="collapse" data-bs-target="#navMenu"
+        aria-controls="navMenu" aria-expanded="false"
+        aria-label="Toggle navigation">
+        <span class="navbar-toggler-icon"></span>
+      </button>
+
+      <div class="collapse navbar-collapse" id="navMenu">
+        <ul class="navbar-nav ms-auto">
+          <li class="nav-item"><a class="nav-link" href="#home">Home</a></li>
+          <li class="nav-item"><a class="nav-link" href="#counter">Counter</a></li>
+          <li class="nav-item"><a class="nav-link" href="#about">About</a></li>
+        </ul>
+      </div>
+    </div>
+  </nav>
+
+  <main>
+    <!-- HERO -->
+    <section id="home" class="hero">
+      <div class="container">
+        <div class="hero-inner">
+          <h1 class="hero-title">Gold Packet Counter</h1>
+          <p class="hero-subtitle">
+            Automated Gold Packet Detection &amp; Counting System
+          </p>
+          <p class="hero-text">
+            Upload a locker image and automatically determine the total
+            number of gold packets using computer vision.
+          </p>
+          <a href="#counter" class="btn btn-gold btn-lg" id="startBtn">
+            Start Counting
+          </a>
+        </div>
+      </div>
+    </section>
+
+    <!-- COUNTER -->
+    <section id="counter" class="section">
+      <div class="container">
+        <div id="alertArea" aria-live="polite"></div>
+
+        <!-- UPLOAD AND PREVIEW -->
+        <div class="workspace" id="workspace">
+
+          <div class="card app-card" id="uploadCard">
+            <div class="card-body p-4 p-lg-5">
+              <h2 class="h4 card-heading">Upload Locker Image</h2>
+              <p class="text-muted mb-4">
+                Select an image containing gold packets for detection and counting.
+              </p>
+
+              <div class="dropzone" id="dropzone" role="button"
+                tabindex="0" aria-label="Choose an image to upload">
+                <i class="bi bi-cloud-arrow-up dropzone-icon"></i>
+                <p class="dropzone-title">Choose Image</p>
+                <p class="dropzone-sub">or drag and drop your image here</p>
+                <p class="dropzone-hint mb-0">
+                  Supported formats: JPG, JPEG, PNG<br>
+                  Maximum file size: 10 MB
+                </p>
+                <input type="file" id="fileInput"
+                  accept=".jpg,.jpeg,.png,image/jpeg,image/png" hidden>
+              </div>
+            </div>
+          </div>
+
+          <div class="card app-card d-none" id="previewCard">
+            <div class="card-body p-4 p-lg-5">
+              <h2 class="h4 card-heading">Selected Image</h2>
+
+              <div class="preview-frame">
+                <img id="previewImage" alt="Selected locker image preview">
+              </div>
+
+              <p class="filename" id="fileName"></p>
+
+              <button type="button" class="btn btn-navy btn-lg w-100"
+                id="processBtn" disabled>
+                <span id="processBtnLabel">Process Image</span>
+              </button>
+
+              <div class="loading-state d-none" id="loadingState" role="status">
+                <div class="spinner-border text-warning" aria-hidden="true"></div>
+                <div>
+                  <p class="loading-title mb-0" id="loadingTitle">
+                    Processing Image...
+                  </p>
+                  <p class="loading-sub mb-0" id="loadingSub">
+                    Detecting Gold Packets...
+                  </p>
+                </div>
+              </div>
+            </div>
+          </div>
+
+        </div>
+
+        <!-- COMPACT DETECTION RESULT -->
+        <section class="result-card d-none" id="resultCard">
+
+          <div class="result-header">
+            <div>
+              <p class="result-eyebrow">ANALYSIS COMPLETE</p>
+              <h2>Detection Result</h2>
+            </div>
+
+            <span class="status-badge">
+              <i class="bi bi-check-circle-fill"></i>
+              Model response received
+            </span>
+          </div>
+
+          <div class="result-grid">
+
+            <!-- ORIGINAL IMAGE -->
+            <div class="result-panel">
+              <p class="panel-label">ORIGINAL IMAGE</p>
+
+              <div class="result-image-frame">
+                <img id="originalResultImage"
+                  alt="Original uploaded image">
+              </div>
+            </div>
+
+            <!-- DETECTED IMAGE -->
+            <div class="result-panel">
+              <div class="panel-title-row">
+                <p class="panel-label">PACKETS IDENTIFIED</p>
+                <span class="output-label">Mask R-CNN output</span>
+              </div>
+
+              <div class="result-image-frame detected-frame">
+                <div class="detection-image-container">
+                  <img id="detectionImage" alt="Image with detected packets">
+                  <canvas id="boundingBoxCanvas"></canvas>
+                </div>
+              </div>
+            </div>
+
+            <!-- PACKET COUNT -->
+            <aside class="count-panel">
+              <i class="bi bi-grid-3x3-gap count-icon"></i>
+
+              <p class="count-label">
+                TOTAL GOLD PACKETS<br>DETECTED
+              </p>
+
+              <p class="result-count" id="resultCount" aria-live="polite">0</p>
+              <p class="result-caption">packets</p>
+            </aside>
+
+          </div>
+
+          <p class="demo-note d-none" id="demoNote">
+            <i class="bi bi-info-circle"></i>
+            Demo value. The trained model is not connected yet.
+          </p>
+
+          <div class="result-actions">
+            <button type="button" class="btn btn-outline-gold" id="resetBtn">
+              <i class="bi bi-arrow-repeat"></i>
+              Upload New Image
+            </button>
+          </div>
+
+        </section>
+      </div>
+    </section>
+
+    <!-- ABOUT -->
+    <section id="about" class="section section-about">
+      <div class="container">
+        <div class="about-inner">
+          <h2 class="h3 card-heading">About Gold Packet Counter</h2>
+          <p class="mb-0">
+            Gold Packet Counter is a computer-vision-based system designed
+            to detect and count gold packets in locker images. It uses a
+            trained Mask R-CNN model with a Python Flask backend.
+          </p>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- FOOTER -->
+  <footer class="app-footer">
+    <div class="container text-center">
+      <p class="footer-title mb-1">Gold Packet Counter</p>
+      <p class="mb-1">Computer Vision Project</p>
+      <p class="footer-stack mb-0">Mask R-CNN • Flask • OpenCV • PyTorch</p>
+    </div>
+  </footer>
+
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+  <script src="js/script.js"></script>
+</body>
+</html>
